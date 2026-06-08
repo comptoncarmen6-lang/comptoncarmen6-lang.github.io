@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D0703">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duskwell">
+<title>Duskwell</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0D0703;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+
+/* ── App shell ── */
+#app{display:flex;flex-direction:column;min-height:100vh;}
+
+/* ── Shelf ── */
+.dw-shelf{height:26px;background:#1C0A03;border-bottom:2px solid #3A1506;display:flex;align-items:flex-end;padding:0 20px;gap:2px;overflow:hidden;}
+.book{border-radius:2px 2px 0 0;width:9px;}
+
+/* ── Header ── */
+.dw-header{padding:14px 24px 12px;background:#130B04;border-bottom:1px solid #2E1206;display:flex;justify-content:space-between;align-items:center;gap:16px;position:sticky;top:0;z-index:100;}
+.dw-brand{flex-shrink:0;}
+.dw-title{font-size:20px;font-weight:500;letter-spacing:.14em;color:#D4AA60;}
+.dw-sub{font-size:10px;color:#5A3A1A;margin-top:2px;font-style:italic;}
+.dw-nav{display:flex;gap:6px;}
+.nav-btn{padding:7px 14px;border-radius:7px;font-size:11px;letter-spacing:.04em;cursor:pointer;border:1px solid #2E1206;background:none;color:#5A3A18;transition:all .15s;}
+.nav-btn:hover{border-color:#6B3A12;color:#A06020;}
+.nav-btn.active{background:#251208;border-color:#7A4010;color:#D4AA60;}
+.dw-meta{text-align:right;font-size:11px;color:#5A3A1A;flex-shrink:0;}
+.dw-active-ct{color:#C8902A;font-weight:500;}
+
+/* ── Views ── */
+.view{display:none;flex:1;}
+.view.active{display:block;}
+
+/* ── FLOOR VIEW ── */
+.floor-wrap{padding:18px;max-width:780px;margin:0 auto;}
+.dw-floor{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:520px){.dw-floor{grid-template-columns:repeat(2,1fr);}}
+.desk{background:#1C0A03;border:1px solid #2E1206;border-radius:9px;padding:14px 13px 12px;cursor:pointer;transition:border-color .2s,background .2s;position:relative;overflow:hidden;}
+.desk:hover{border-color:#6B3A12;background:#221008;}
+.desk.selected{border-color:#A06020;background:#251208;}
+.desk-glow{position:absolute;top:0;left:0;right:0;height:60px;pointer-events:none;border-radius:9px 9px 0 0;}
+.critter{font-size:26px;line-height:1;margin-bottom:6px;display:block;}
+.desk-name{font-size:12px;font-weight:600;color:#D4AA60;margin-bottom:3px;}
+.desk-summary{font-size:11px;color:#6A4A28;margin-bottom:10px;min-height:2.4em;line-height:1.4;}
+.desk-footer{display:flex;align-items:center;justify-content:space-between;}
+.desk-status{display:flex;align-items:center;gap:5px;}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.status-label{font-size:10px;letter-spacing:.04em;}
+.task-badge{font-size:10px;color:#5A3A18;}
+.task-badge.has-tasks{color:#9A6828;}
+.candle{position:absolute;top:9px;right:10px;display:flex;flex-direction:column;align-items:center;}
+.flame{width:5px;height:8px;border-radius:50% 50% 30% 30%;background:#FFB830;animation:flicker 1.8s ease-in-out infinite;}
+.wick{width:1px;height:4px;background:#6A4A28;}
+.wax{width:7px;height:3px;background:#3A1E0A;border-radius:1px;}
+@keyframes flicker{0%,100%{transform:scaleY(1) scaleX(1);opacity:.9;}33%{transform:scaleY(1.2) scaleX(.88);opacity:1;}66%{transform:scaleY(.88) scaleX(1.1);opacity:.85;}}
+
+/* Panel */
+.dw-panel{max-width:780px;margin:0 auto 18px;padding:0 18px;}
+.panel-inner{background:#180902;border:1px solid #2E1206;border-radius:11px;overflow:hidden;}
+.panel-header{padding:13px 16px;background:#1C0A03;border-bottom:1px solid #261006;display:flex;justify-content:space-between;align-items:center;}
+.panel-agent{font-weight:600;color:#D4AA60;font-size:14px;}
+.panel-status-line{font-size:11px;margin-top:2px;}
+.panel-close{color:#4A2A10;cursor:pointer;font-size:22px;background:none;border:none;padding:0 2px;}
+.panel-close:hover{color:#8A5020;}
+.panel-tabs{display:flex;border-bottom:1px solid #261006;background:#1A0903;}
+.tab{padding:9px 16px;font-size:11px;color:#5A3A18;cursor:pointer;letter-spacing:.04em;border-bottom:2px solid transparent;transition:color .15s;}
+.tab:hover{color:#9A6828;}
+.tab.active{color:#D4AA60;border-bottom-color:#A06020;}
+.tab-body{display:none;padding:14px 16px;}
+.tab-body.active{display:block;}
+
+/* ── KANBAN COLUMNS ── */
+.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+@media(max-width:600px){.kanban{grid-template-columns:repeat(2,1fr);}}
+.kb-col{background:#130B04;border-radius:8px;padding:10px 8px;}
+.kb-col-head{font-size:10px;letter-spacing:.08em;color:#4A2A10;text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+.kb-col-head span{color:#3A1A08;}
+.kb-add{font-size:16px;cursor:pointer;color:#3A1A08;transition:color .15s;background:none;border:none;line-height:1;}
+.kb-add:hover{color:#8A5020;}
+.kb-card{background:#1C0A03;border:1px solid #261006;border-radius:7px;padding:9px 10px;margin-bottom:6px;cursor:pointer;transition:border-color .15s;}
+.kb-card:hover{border-color:#5A2A0A;}
+.kb-card-text{font-size:12px;color:#C09050;line-height:1.4;word-break:break-word;}
+.kb-card-meta{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.kb-priority{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.kb-due{font-size:10px;color:#5A3A18;}
+.kb-due.overdue{color:#8A2A1A;}
+.kb-card-actions{display:flex;gap:4px;margin-top:7px;}
+.kb-btn{font-size:10px;padding:3px 7px;border-radius:4px;cursor:pointer;border:1px solid #2E1206;background:none;color:#5A3A18;transition:all .1s;}
+.kb-btn:hover{border-color:#5A2A0A;color:#A06020;}
+.kb-btn.advance{color:#4A7A2A;border-color:#2A4A1A;}
+.kb-btn.advance:hover{background:#1A2A10;}
+.kb-btn.del{color:#5A1A1A;}
+.kb-btn.del:hover{color:#8A2A1A;border-color:#4A1A1A;}
+.kb-empty{font-size:11px;color:#2A1208;text-align:center;padding:10px 0;}
+
+/* Add task form in kanban */
+.kb-add-form{margin-top:6px;}
+.kb-input{width:100%;background:#120803;border:1px solid #3A1A08;border-radius:5px;color:#E0B870;padding:7px 9px;font-size:12px;outline:none;font-family:inherit;}
+.kb-input::placeholder{color:#2A1008;}
+.kb-input:focus{border-color:#6A3A10;}
+.kb-form-row{display:flex;gap:6px;margin-top:5px;align-items:center;}
+.priority-dots{display:flex;gap:4px;}
+.pdot{width:9px;height:9px;border-radius:50%;cursor:pointer;opacity:.35;transition:opacity .15s;border:1px solid transparent;}
+.pdot:hover,.pdot.sel{opacity:1;}
+.pdot.sel{border-color:#ffffff25;}
+.pdot.p1{background:#6A3A1A;}
+.pdot.p2{background:#C8902A;}
+.pdot.p3{background:#8A2A2A;}
+.due-input{background:#120803;border:1px solid #3A1A08;border-radius:5px;color:#A07040;padding:5px 7px;font-size:11px;outline:none;font-family:inherit;flex:1;}
+.due-input:focus{border-color:#6A3A10;}
+.kb-submit{background:#2A1206;border:1px solid #4A2A0A;border-radius:5px;color:#D4AA60;padding:6px 10px;cursor:pointer;font-size:12px;}
+.kb-submit:hover{background:#351608;}
+.kb-cancel-btn{background:none;border:1px solid #2E1206;border-radius:5px;color:#4A2A10;padding:6px 8px;cursor:pointer;font-size:11px;}
+
+/* Notes */
+.notes-area{width:100%;min-height:160px;background:#120803;border:1px solid #3A1A08;border-radius:8px;color:#C09050;padding:11px;font-size:13px;font-family:inherit;line-height:1.7;outline:none;resize:vertical;}
+.notes-area::placeholder{color:#2A1008;}
+.notes-area:focus{border-color:#6A3A10;}
+.notes-footer{display:flex;justify-content:space-between;margin-top:7px;font-size:10px;color:#3A1A08;}
+.flash{color:#6A8A4A !important;}
+
+/* History */
+.hist-scroll{max-height:260px;overflow-y:auto;}
+.hist-entry{padding:8px 10px;border-radius:6px;background:#1C0A03;border:1px solid #261006;margin-bottom:6px;}
+.hist-text{font-size:12px;color:#6A4A28;line-height:1.4;}
+.hist-text.done-txt{color:#4A6A2A;}
+.hist-meta{font-size:10px;color:#3A1A08;margin-top:2px;}
+.hist-empty{text-align:center;padding:20px;color:#3A1A08;font-size:12px;}
+
+/* ── COMMAND CENTER VIEW ── */
+.cc-wrap{padding:18px;max-width:1200px;margin:0 auto;}
+.cc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cc-title{font-size:14px;color:#D4AA60;letter-spacing:.06em;}
+.cc-stats{display:flex;gap:16px;}
+.cc-stat{font-size:11px;color:#5A3A18;}
+.cc-stat strong{color:#C8902A;}
+.cc-board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:700px){.cc-board{grid-template-columns:repeat(2,1fr);}}
+.cc-col{background:#130B04;border-radius:10px;padding:12px 10px;}
+.cc-col-head{font-size:10px;letter-spacing:.08em;color:#4A2A10;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;}
+.cc-col-head span{color:#3A1A08;}
+.cc-card{background:#1C0A03;border:1px solid #261006;border-radius:7px;padding:9px 10px;margin-bottom:7px;cursor:pointer;transition:border-color .15s;}
+.cc-card:hover{border-color:#5A2A0A;}
+.cc-card-agent{font-size:10px;letter-spacing:.03em;margin-bottom:3px;}
+.cc-card-text{font-size:12px;color:#C09050;line-height:1.4;}
+.cc-card-meta{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.cc-card-actions{display:flex;gap:4px;margin-top:6px;}
+.cc-empty{text-align:center;padding:18px 0;font-size:11px;color:#2A1208;}
+.cc-btn{font-size:10px;padding:3px 7px;border-radius:4px;cursor:pointer;border:1px solid #2E1206;background:none;color:#5A3A18;}
+.cc-btn:hover{border-color:#5A2A0A;color:#A06020;}
+.cc-btn.advance{color:#4A7A2A;border-color:#2A4A1A;}
+.cc-btn.advance:hover{background:#1A2A10;}
+.cc-btn.del{color:#5A1A1A;}
+
+.dw-ember{height:5px;background:linear-gradient(to right,transparent,rgba(200,80,10,.3) 50%,transparent);margin-top:auto;}
+
+/* ── Search ── */
+.dw-search{position:relative;flex:1;max-width:260px;}
+.search-input{width:100%;background:#120803;border:1px solid #2E1206;border-radius:7px;color:#D4AA60;padding:7px 12px 7px 30px;font-size:12px;outline:none;font-family:inherit;transition:border-color .15s;}
+.search-input::placeholder{color:#2E1206;}
+.search-input:focus{border-color:#6A3A10;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#3A1A08;font-size:12px;pointer-events:none;}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#180902;border:1px solid #3A1A08;border-radius:9px;max-height:320px;overflow-y:auto;z-index:200;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6);}
+.search-results.open{display:block;}
+.sr-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #1C0A03;transition:background .1s;}
+.sr-item:last-child{border-bottom:none;}
+.sr-item:hover{background:#1C0A03;}
+.sr-agent{font-size:10px;color:#5A3A18;margin-bottom:2px;letter-spacing:.03em;}
+.sr-text{font-size:12px;color:#C09050;line-height:1.4;}
+.sr-type{font-size:10px;color:#3A1A08;margin-top:3px;letter-spacing:.04em;text-transform:uppercase;}
+.sr-empty{padding:16px;text-align:center;font-size:12px;color:#3A1A08;}
+
+/* ── VN Scene ── */
+.vn-scene{position:relative;height:152px;overflow:hidden;display:flex;align-items:flex-end;border-bottom:1px solid #261006;flex-shrink:0;}
+.vn-bg{position:absolute;inset:0;}
+.vn-critter-wrap{position:relative;z-index:2;padding:0 8px 14px 16px;flex-shrink:0;}
+.vn-critter{font-size:54px;line-height:1;display:block;animation:vnbreathe 3.2s ease-in-out infinite;filter:drop-shadow(0 4px 14px var(--vn-glow));}
+.vn-critter.busy{animation:vnbreathe-fast 1.6s ease-in-out infinite;}
+.vn-critter.stuck{animation:vnwobble 2.4s ease-in-out infinite;}
+@keyframes vnbreathe{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+@keyframes vnbreathe-fast{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+@keyframes vnwobble{0%,100%{transform:translateX(0);}25%{transform:translateX(-3px);}75%{transform:translateX(3px);}}
+.vn-dialog{position:relative;z-index:2;flex:1;margin:0 14px 14px 4px;background:rgba(6,2,1,.9);border:1px solid;border-radius:10px;padding:11px 14px;backdrop-filter:blur(8px);cursor:pointer;transition:background .15s;}
+.vn-dialog:hover{background:rgba(10,4,1,.95);}
+.vn-speaker{font-size:10px;font-weight:700;letter-spacing:.09em;margin-bottom:6px;text-transform:uppercase;}
+.vn-text{font-size:13px;color:#B08848;line-height:1.6;min-height:42px;}
+.vn-hint{font-size:9px;color:#2E1206;margin-top:6px;letter-spacing:.04em;}
+.vn-cursor{display:inline-block;width:7px;height:2px;background:#C8902A;margin-left:3px;vertical-align:middle;animation:vnblink .9s step-end infinite;border-radius:1px;}
+@keyframes vnblink{0%,100%{opacity:1;}50%{opacity:0;}}
+.vn-close{position:absolute;top:9px;right:11px;z-index:10;color:#2E1206;cursor:pointer;font-size:20px;background:none;border:none;padding:0;line-height:1;}
+.vn-close:hover{color:#7A3A10;}
+
+/* Pip — library: warm amber, book spines */
+.sc-pip .vn-bg{background:linear-gradient(165deg,#1E0E03 0%,#130A02 55%,#0D0703 100%);}
+.sc-pip .vn-bg::before{content:'';position:absolute;top:0;left:0;right:0;height:24px;background:repeating-linear-gradient(90deg,#2A1206 0,#2A1206 11px,#1C0A03 11px,#1C0A03 14px,#3A1A08 14px,#3A1A08 26px,#1C0A03 26px,#1C0A03 30px);opacity:.9;}
+.sc-pip .vn-bg::after{content:'';position:absolute;right:28px;top:18px;width:44px;height:80px;background:radial-gradient(ellipse at 50% 15%,rgba(255,155,30,.16) 0%,transparent 65%);border-radius:50%;}
+.sc-pip .vn-dialog{border-color:rgba(200,160,40,.28);}
+
+/* Vex — grid, cool green monitors */
+.sc-vex .vn-bg{background:linear-gradient(165deg,#071009 0%,#050D06 55%,#030805 100%);}
+.sc-vex .vn-bg::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 20px,rgba(74,138,85,.05) 20px,rgba(74,138,85,.05) 21px),repeating-linear-gradient(90deg,transparent,transparent 20px,rgba(74,138,85,.05) 20px,rgba(74,138,85,.05) 21px);}
+.sc-vex .vn-bg::after{content:'';position:absolute;right:18px;top:22px;width:72px;height:44px;border:1px solid rgba(74,138,85,.22);border-radius:4px;box-shadow:inset 0 0 20px rgba(74,138,85,.06),0 0 10px rgba(74,138,85,.08);}
+.sc-vex .vn-dialog{border-color:rgba(74,138,85,.3);}
+
+/* Sage — diffused bloom, clothesline */
+.sc-sage .vn-bg{background:linear-gradient(165deg,#1C0F06 0%,#120B04 55%,#0D0804 100%);}
+.sc-sage .vn-bg::before{content:'';position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(ellipse at 70% 20%,rgba(180,110,35,.13) 0%,transparent 60%);}
+.sc-sage .vn-bg::after{content:'';position:absolute;top:18px;left:15px;right:15px;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,40,.35) 15%,rgba(160,100,40,.35) 85%,transparent);}
+.sc-sage .vn-dialog{border-color:rgba(160,100,40,.28);}
+
+/* Reed — near-black studio, purple soundproofing */
+.sc-reed .vn-bg{background:linear-gradient(165deg,#080512 0%,#050410 55%,#040310 100%);}
+.sc-reed .vn-bg::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(90,58,120,.08) 0,rgba(90,58,120,.08) 1px,transparent 1px,transparent 22px);}
+.sc-reed .vn-bg::after{content:'';position:absolute;bottom:0;left:0;right:0;height:18px;background:repeating-linear-gradient(90deg,rgba(100,70,140,.3) 0,rgba(100,70,140,.3) 4px,transparent 4px,transparent 8px);mask-image:linear-gradient(to top,rgba(0,0,0,1),rgba(0,0,0,0));}
+.sc-reed .vn-dialog{border-color:rgba(100,70,150,.38);}
+
+/* Crag — industrial, LED strip */
+.sc-crag .vn-bg{background:linear-gradient(165deg,#040D12 0%,#040A0E 55%,#030608 100%);}
+.sc-crag .vn-bg::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(42,136,152,.7) 20%,rgba(120,220,235,.55) 50%,rgba(42,136,152,.7) 80%,transparent);box-shadow:0 0 10px rgba(42,200,235,.25);}
+.sc-crag .vn-bg::after{content:'';position:absolute;bottom:0;left:0;right:0;height:28px;background:repeating-linear-gradient(90deg,transparent,transparent 13px,rgba(42,104,120,.07) 13px,rgba(42,104,120,.07) 14px);mask-image:linear-gradient(to top,rgba(0,0,0,1) 30%,rgba(0,0,0,0));}
+.sc-crag .vn-dialog{border-color:rgba(42,136,152,.38);}
+
+/* Quill — candle nook, warm sepia */
+.sc-quill .vn-bg{background:linear-gradient(165deg,#1A0D04 0%,#110A03 55%,#0C0703 100%);}
+.sc-quill .vn-bg::before{content:'';position:absolute;bottom:0;right:56px;width:56px;height:66px;background:linear-gradient(0deg,rgba(100,55,10,.22),transparent);border-left:1px solid rgba(140,70,10,.12);border-right:1px solid rgba(140,70,10,.12);}
+.sc-quill .vn-bg::after{content:'';position:absolute;right:80px;bottom:65px;width:3px;height:10px;background:radial-gradient(ellipse at 50% 0%,rgba(255,170,40,.9) 0%,rgba(255,100,20,.25) 50%,transparent 100%);animation:candleflicker 2.1s ease-in-out infinite;}
+@keyframes candleflicker{0%,100%{transform:scaleY(1) scaleX(1);}33%{transform:scaleY(1.35) scaleX(.75);}66%{transform:scaleY(.85) scaleX(1.15);}}
+.sc-quill .vn-dialog{border-color:rgba(160,95,40,.28);}
+
+/* ── Recurring badge ── */
+.recur-badge{font-size:9px;color:#4A7A3A;background:#162210;border:1px solid #2A4818;border-radius:3px;padding:1px 5px;display:inline-block;margin-left:5px;vertical-align:middle;letter-spacing:.02em;}
+
+/* ── Task description ── */
+.task-desc-text{font-size:11px;color:#8A6A40;line-height:1.55;margin:5px 0 4px;padding:6px 8px;background:#0E0603;border-radius:4px;display:none;border-left:2px solid #2E1206;}
+.task-desc-text.open{display:block;}
+
+/* ── Overdue flash on desk ── */
+.overdue-flash{font-size:10px;color:#A03020;font-weight:600;letter-spacing:.02em;}
+
+/* ── Description input in add form ── */
+.desc-input{width:100%;background:#120803;border:1px solid #3A1A08;border-radius:5px;color:#C09050;padding:6px 9px;font-size:11px;outline:none;font-family:inherit;margin-top:5px;resize:none;height:48px;line-height:1.5;}
+.desc-input::placeholder{color:#2A1008;}
+.desc-input:focus{border-color:#6A3A10;}
+
+/* ── Recur select ── */
+.recur-sel{background:#120803;border:1px solid #3A1A08;border-radius:5px;color:#A07040;padding:5px 7px;font-size:11px;outline:none;font-family:inherit;flex-shrink:0;cursor:pointer;}
+.recur-sel:focus{border-color:#6A3A10;}
+.recur-sel option{background:#180902;}
+
+/* ── Header actions ── */
+.hdr-actions{display:flex;gap:5px;flex-shrink:0;}
+.hdr-action{padding:6px 10px;border-radius:6px;font-size:11px;letter-spacing:.02em;cursor:pointer;border:1px solid #2E1206;background:none;color:#5A3A18;transition:all .15s;}
+.hdr-action:hover{border-color:#6B3A12;color:#A06020;}
+
+/* ── Clear done button ── */
+.clear-done-btn{font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;border:1px solid #2E1206;background:none;color:#3A1A08;transition:all .1s;margin-left:auto;display:block;margin-top:8px;}
+.clear-done-btn:hover{color:#7A2A2A;border-color:#4A1A1A;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="dw-shelf" id="shelf"></div>
+  <div class="dw-header">
+    <div class="dw-brand">
+      <div class="dw-title">D U S K W E L L</div>
+      <div class="dw-sub">your projects, tended through the dark</div>
+    </div>
+    <div class="dw-nav">
+      <button class="nav-btn active" id="btn-floor" onclick="showView('floor')">Floor</button>
+      <button class="nav-btn" id="btn-cc" onclick="showView('cc')">Command Center</button>
+    </div>
+    <div class="dw-search">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" id="search-inp" type="text" placeholder="Search tasks & notes…"
+        oninput="handleSearch(this.value)"
+        onfocus="openSearch()"
+        onblur="closeSearch()">
+      <div class="search-results" id="search-results"></div>
+    </div>
+    <div class="hdr-actions">
+      <button class="hdr-action" onclick="requestNotifications()" title="Enable overdue alerts">🔔</button>
+      <button class="hdr-action" onclick="exportData()" title="Export all data as JSON">↓ Export</button>
+    </div>
+    <div class="dw-meta">
+      <div class="dw-active-ct" id="dw-ct">— active</div>
+      <div id="dw-time">—</div>
+    </div>
+  </div>
+
+  <!-- Floor -->
+  <div class="view active" id="view-floor">
+    <div class="floor-wrap">
+      <div class="dw-floor" id="dw-floor"></div>
+    </div>
+    <div class="dw-panel" id="dw-panel" style="display:none;"></div>
+  </div>
+
+  <!-- Command Center -->
+  <div class="view" id="view-cc">
+    <div class="cc-wrap" id="cc-content"></div>
+  </div>
+
+  <div class="dw-ember"></div>
+</div>
+
+<script>
+// ── Bookshelf ────────────────────────────────────────────────
+const BOOKS=[
+  {h:18,c:'#8B1A1A'},{h:14,c:'#1A4A7B'},{h:20,c:'#1A6A30'},{h:16,c:'#7B5A10'},
+  {h:22,c:'#5A1A7B'},{h:15,c:'#7B3010'},{h:19,c:'#1A5A60'},{h:13,c:'#6A4010'},
+  {h:21,c:'#8B2A10'},{h:17,c:'#2A1A6A'},{h:18,c:'#1A7A3A'},{h:14,c:'#8B6A10'},
+  {h:20,c:'#6A1A5A'},{h:16,c:'#8B3A10'},{h:22,c:'#10507A'},{h:15,c:'#3A6A10'},
+  {h:19,c:'#7A2010'},{h:13,c:'#1A4A5A'},{h:18,c:'#6A5010'},{h:21,c:'#7A1A2A'},
+  {h:17,c:'#204A10'},{h:20,c:'#5A3010'},{h:14,c:'#102A6A'},{h:16,c:'#7A4A10'},
+];
+document.getElementById('shelf').innerHTML=BOOKS.map(b=>
+  `<div class="book" style="height:${b.h}px;background:${b.c};"></div>`).join('');
+
+// ── Defaults ─────────────────────────────────────────────────
+const DEFAULTS=[
+  {
+    id:'school',name:'School',critter:'🦉',agent:'Pip',
+    color:'#C8A028',glow:'rgba(200,160,40,.35)',sceneClass:'sc-pip',
+    statusIdle:'between chapters',statusActive:'deep in the stacks',
+    dialogs:{
+      empty:  ["The desk is clear. Unsettling, honestly.","Nothing pending. I've double-checked.","Caught up. Enjoy it while it lasts."],
+      idle:   ["Between chapters. Ask quickly.","I've reorganized my notes twice this hour.","Perching. What do you need?"],
+      active: ["Deep in the stacks. Don't lose my place.","Cramming. This is fine. Everything is fine.","The syllabus isn't going to read itself."],
+      blocked:["Something's stuck. I've read this three times.","The notes contradict the lecture. Infuriating.","I need more information before I can proceed."],
+    }
+  },
+  {
+    id:'jobs',name:'Job Applications',critter:'🦊',agent:'Vex',
+    color:'#4A8A55',glow:'rgba(74,138,85,.45)',sceneClass:'sc-vex',
+    statusIdle:'scouting',statusActive:'on the hunt',
+    dialogs:{
+      empty:  ["Clean slate. Give me something to chase.","Nothing lined up. That changes now.","All clear. I make it look easy."],
+      idle:   ["Between moves. Watching the board.","Scouting. You'd be surprised what I find.","Nothing lined up yet. That changes today."],
+      active: ["On the hunt. Don't slow me down.","Working three angles at once. Typical.","Callbacks this week. I'm ready."],
+      blocked:["Someone's not calling back. Patience.","Waiting on them. Not ideal.","The door's not open yet. I'll find a window."],
+    }
+  },
+  {
+    id:'photos',name:'Photos',critter:'🐇',agent:'Sage',
+    color:'#A07030',glow:'rgba(180,120,40,.35)',sceneClass:'sc-sage',
+    statusIdle:'golden hour',statusActive:'in the frame',
+    dialogs:{
+      empty:  ["Nothing queued. Just breathing.","The gallery's full for now.","Quiet afternoon. I like it."],
+      idle:   ["Just watching the light change.","Everything's beautiful if you look right.","I was going to edit those... later."],
+      active: ["In the frame. One moment.","Don't move — I almost have it.","The light is perfect right now."],
+      blocked:["The lighting's not cooperating.","Waiting for the right moment.","Some things can't be rushed."],
+    }
+  },
+  {
+    id:'music',name:'Music',critter:'🐭',agent:'Reed',
+    color:'#7A5A9A',glow:'rgba(100,70,150,.5)',sceneClass:'sc-reed',
+    statusIdle:'listening',statusActive:'in the booth',
+    dialogs:{
+      empty:  ["Studio's quiet. For now.","Nothing in the queue. Rare.","All wrapped. Clean slate."],
+      idle:   ["Listening.","Between sessions. Tuning.","...don't break the silence."],
+      active: ["In the booth. Don't knock.","Tracking. Do not interrupt.","Something's clicking today."],
+      blocked:["The mix isn't right. Give me time.","Can't get the sound I'm hearing.","Waiting on a sample. It'll come."],
+    }
+  },
+  {
+    id:'3d',name:'3D Printing',critter:'🦡',agent:'Crag',
+    color:'#2A8898',glow:'rgba(42,136,152,.45)',sceneClass:'sc-crag',
+    statusIdle:'between prints',statusActive:'bed is hot',
+    dialogs:{
+      empty:  ["Nothing on the bed. Suspicious.","All clear. Reload me.","Done. What's next."],
+      idle:   ["Waiting on filament.","Between prints. Checking tolerances.","Nothing's broken. Yet."],
+      active: ["Bed is hot. Don't touch it.","Printing. Come back later.","Layer by layer. Don't rush me."],
+      blocked:["Print failed. Again.","Slicer's being difficult.","Waiting on a part. Not happy about it."],
+    }
+  },
+  {
+    id:'writing',name:'Writing & Docs',critter:'🦔',agent:'Quill',
+    color:'#A06030',glow:'rgba(160,90,40,.4)',sceneClass:'sc-quill',
+    statusIdle:'staring at the draft',statusActive:'on a roll',
+    dialogs:{
+      empty:  ["The page is blank. That's fine. That's okay.","Nothing pending. I don't know how to feel.","All done. Don't make me reread it."],
+      idle:   ["Staring at the draft.","Rereading the intro again.","Almost ready. Almost."],
+      active: ["Writing. Don't read over my shoulder.","On a roll. Don't jinx it.","It's all coming together. Sort of."],
+      blocked:["The words aren't there yet.","I need to think about this more.","It's not blocked, it's... marinating."],
+    }
+  },
+];
+
+const STATUS_ORDER=['todo','doing','blocked','done'];
+const STATUS_LABEL={todo:'Todo',doing:'Doing',blocked:'Blocked',done:'Done'};
+const STATUS_COLOR={todo:'#5A3A18',doing:'#4A8A55',blocked:'#8A2A1A',done:'#3A4A28'};
+const PRIORITY_COLOR={1:'#6A3A1A',2:'#C8902A',3:'#8A2A2A'};
+
+// ── Persistence ──────────────────────────────────────────────
+const KEY='duskwell_v3';
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function loadAgents(){
+  let saved={};
+  try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+  return DEFAULTS.map(def=>{
+    const s=saved[def.id]||{};
+    return{...def, tasks:s.tasks||[], notes:s.notes||'', history:s.history||[]};
+  });
+}
+
+function save(){
+  const out={};
+  AGENTS.forEach(a=>{ out[a.id]={tasks:a.tasks,notes:a.notes,history:a.history}; });
+  localStorage.setItem(KEY,JSON.stringify(out));
+}
+
+let AGENTS=loadAgents();
+let sel=null;
+let activeTab='tasks';
+let curView='floor';
+let addFormState=null;
+let selPriority=2;
+let noteSaveTimer=null;
+let vnLineIdx=0;
+let vnTypeTimer=null;
+
+// ── Clock ─────────────────────────────────────────────────────
+function tickClock(){
+  document.getElementById('dw-time').textContent=
+    new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+tickClock();
+setInterval(tickClock,30000);
+
+// ── View switching ────────────────────────────────────────────
+function showView(v){
+  curView=v;
+  document.getElementById('view-floor').classList.toggle('active',v==='floor');
+  document.getElementById('view-cc').classList.toggle('active',v==='cc');
+  document.getElementById('btn-floor').classList.toggle('active',v==='floor');
+  document.getElementById('btn-cc').classList.toggle('active',v==='cc');
+  if(v==='cc') renderCC();
+}
+
+// ── Computed status ───────────────────────────────────────────
+function agentStatus(a){
+  if(a.tasks.some(t=>t.status==='doing')) return 'active';
+  if(a.tasks.some(t=>t.status==='todo'||t.status==='blocked')) return 'idle';
+  return 'idle';
+}
+const STATUS_CFG={
+  active:{color:'#4A8A55',label:'active'},
+  idle:  {color:'#8A6028',label:'idle'},
+};
+
+// ── Task CRUD ─────────────────────────────────────────────────
+function addTask(agentId, text, status, priority, dueDate, desc, recur){
+  const t=text.trim(); if(!t) return;
+  const a=AGENTS.find(x=>x.id===agentId);
+  a.tasks.push({
+    id:uid(), text:t, status:status||'todo',
+    priority:priority||2, dueDate:dueDate||null,
+    desc:(desc||'').trim(), recur:recur||'none',
+    createdAt:Date.now()
+  });
+  addFormState=null;
+  save(); rerender();
+}
+
+function advanceTask(agentId, taskId){
+  const a=AGENTS.find(x=>x.id===agentId);
+  const t=a.tasks.find(x=>x.id===taskId);
+  const idx=STATUS_ORDER.indexOf(t.status);
+  if(idx<STATUS_ORDER.length-1){
+    t.status=STATUS_ORDER[idx+1];
+    if(t.status==='done'){
+      t.doneAt=Date.now();
+      a.history.unshift({text:t.text,at:Date.now(),done:true});
+      // Recurring: spawn next occurrence
+      if(t.recur&&t.recur!=='none'){
+        a.tasks.push({
+          id:uid(), text:t.text, status:'todo',
+          priority:t.priority, dueDate:nextDueDate(t.recur),
+          desc:t.desc||'', recur:t.recur, createdAt:Date.now()
+        });
+      }
+    }
+  }
+  save(); rerender();
+}
+
+function nextDueDate(recur){
+  const d=new Date();
+  if(recur==='daily')        d.setDate(d.getDate()+1);
+  else if(recur==='weekly')  d.setDate(d.getDate()+7);
+  else if(recur==='monthly') d.setMonth(d.getMonth()+1);
+  return d.toISOString().slice(0,10);
+}
+
+function retreatTask(agentId, taskId){
+  const a=AGENTS.find(x=>x.id===agentId);
+  const t=a.tasks.find(x=>x.id===taskId);
+  const idx=STATUS_ORDER.indexOf(t.status);
+  if(idx>0) t.status=STATUS_ORDER[idx-1];
+  save(); rerender();
+}
+
+function deleteTask(agentId, taskId){
+  const a=AGENTS.find(x=>x.id===agentId);
+  a.tasks=a.tasks.filter(x=>x.id!==taskId);
+  save(); rerender();
+}
+
+function saveNote(agentId, text){
+  AGENTS.find(x=>x.id===agentId).notes=text;
+  save();
+}
+
+// ── Re-render ─────────────────────────────────────────────────
+function rerender(){
+  renderFloor();
+  if(sel!==null) renderPanel(sel, activeTab);
+  if(curView==='cc') renderCC();
+  const ct=AGENTS.filter(a=>agentStatus(a)==='active').length;
+  document.getElementById('dw-ct').textContent=ct+' active';
+}
+
+// ── Floor ─────────────────────────────────────────────────────
+function renderFloor(){
+  const floor=document.getElementById('dw-floor');
+  floor.innerHTML=AGENTS.map((a,i)=>{
+    const st=agentStatus(a);
+    const sc=STATUS_CFG[st];
+    const isActive=st==='active';
+    const open=a.tasks.filter(t=>t.status!=='done');
+    const doing=a.tasks.filter(t=>t.status==='doing');
+    const summary=doing.length? doing[0].text
+      : open.length? open[0].text
+      : a.notes? 'Notes →' : 'No tasks yet';
+    const badge=open.length? `${open.length} open` : '';
+    const overdue=a.tasks.filter(t=>t.status!=='done'&&t.dueDate&&new Date(t.dueDate)<new Date()).length;
+    const statusWord=isActive ? a.statusActive : a.statusIdle;
+    return`<div class="desk${sel===i?' selected':''}" onclick="selectAgent(${i})">
+      ${isActive?`<div class="candle"><div class="flame"></div><div class="wick"></div><div class="wax"></div></div>`:''}
+      <div class="desk-glow" style="background:radial-gradient(ellipse at 50% 0%,${a.glow} 0%,transparent 70%);"></div>
+      <span class="critter">${a.critter}</span>
+      <div class="desk-name">${a.name}</div>
+      <div class="desk-summary">${esc(summary)}</div>
+      <div class="desk-footer">
+        <div class="desk-status">
+          <div class="status-dot" style="background:${sc.color};${isActive?'box-shadow:0 0 5px '+sc.color+';':''}"></div>
+          <span class="status-label" style="color:${sc.color};">${esc(statusWord)}</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          ${overdue?`<span class="overdue-flash" title="${overdue} overdue">⚠ ${overdue}</span>`:''}
+          ${badge?`<span class="task-badge has-tasks">${badge}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Panel ─────────────────────────────────────────────────────
+function selectAgent(i){
+  if(sel===i){closePanel();return;}
+  sel=i; activeTab='tasks'; addFormState=null;
+  // Pick a random opening line each time the panel opens
+  const a=AGENTS[i];
+  const state=agentDialogState(a);
+  vnLineIdx=Math.floor(Math.random()*a.dialogs[state].length);
+  renderFloor(); renderPanel(i,'tasks');
+}
+function closePanel(){
+  sel=null; addFormState=null;
+  renderFloor();
+  document.getElementById('dw-panel').style.display='none';
+}
+function switchTab(i,t){ activeTab=t; addFormState=null; renderPanel(i,t); }
+
+function renderPanel(i, tab){
+  const panel=document.getElementById('dw-panel');
+  if(i===null){panel.style.display='none';return;}
+  activeTab=tab||'tasks';
+  const a=AGENTS[i];
+  const st=agentStatus(a);
+  const sc=STATUS_CFG[st];
+  const open=a.tasks.filter(t=>t.status!=='done').length;
+  const done=a.tasks.filter(t=>t.status==='done').length;
+
+  const state=agentDialogState(a);
+  const critterAnim=state==='active'?'busy':state==='blocked'?'stuck':'';
+
+  panel.style.display='block';
+  panel.innerHTML=`
+    <div class="panel-inner">
+      <div class="vn-scene ${a.sceneClass}" style="--vn-glow:${a.glow}">
+        <div class="vn-bg"></div>
+        <div class="vn-critter-wrap">
+          <div class="vn-critter ${critterAnim}">${a.critter}</div>
+        </div>
+        <div class="vn-dialog" onclick="cycleVNLine(${i})">
+          <div class="vn-speaker" style="color:${a.color};">${a.agent}</div>
+          <div class="vn-text" id="vn-text-${a.id}"></div>
+          <div class="vn-hint">click to continue</div>
+        </div>
+        <button class="vn-close" onclick="closePanel()">×</button>
+      </div>
+      <div class="panel-tabs">
+        <div class="tab${activeTab==='tasks'?' active':''}" onclick="switchTab(${i},'tasks')">Tasks</div>
+        <div class="tab${activeTab==='notes'?' active':''}" onclick="switchTab(${i},'notes')">Notes</div>
+        <div class="tab${activeTab==='history'?' active':''}" onclick="switchTab(${i},'history')">History ${a.history.length?`(${a.history.length})`:''}</div>
+      </div>
+      <div class="tab-body${activeTab==='tasks'?' active':''}">${renderKanban(a)}</div>
+      <div class="tab-body${activeTab==='notes'?' active':''}">${renderNotes(a)}</div>
+      <div class="tab-body${activeTab==='history'?' active':''}">${renderHistory(a)}</div>
+    </div>`;
+
+  attachPanelEvents(i, a);
+}
+
+function renderKanban(a){
+  const doneCount=a.tasks.filter(t=>t.status==='done').length;
+  return`<div class="kanban">${STATUS_ORDER.map(s=>renderKbCol(a,s)).join('')}</div>
+  ${doneCount?`<button class="clear-done-btn" onclick="clearDone('${a.id}')">Archive ${doneCount} done ×</button>`:''}`;
+}
+
+function renderKbCol(a, status){
+  const tasks=a.tasks.filter(t=>t.status===status);
+  const isAddOpen=addFormState&&addFormState.agentId===a.id&&addFormState.status===status;
+  return`<div class="kb-col">
+    <div class="kb-col-head">
+      <span style="color:${STATUS_COLOR[status]};">${STATUS_LABEL[status]}</span>
+      <span>${tasks.length||''}</span>
+    </div>
+    ${tasks.length?tasks.map(t=>renderKbCard(a.id,t)).join(''):`<div class="kb-empty">empty</div>`}
+    ${isAddOpen ? renderAddForm(a.id, status) : `<button class="kb-add" onclick="openAddForm('${a.id}','${status}')">+</button>`}
+  </div>`;
+}
+
+function renderKbCard(agentId, t){
+  const dueFmt=t.dueDate?fmtDate(t.dueDate):'';
+  const isOverdue=t.dueDate&&new Date(t.dueDate)<new Date()&&t.status!=='done';
+  const idx=STATUS_ORDER.indexOf(t.status);
+  const canAdvance=idx<STATUS_ORDER.length-1;
+  const canRetreat=idx>0;
+  const hasDesc=t.desc&&t.desc.trim();
+  const descId=`tdesc-${t.id}`;
+  const isRecur=t.recur&&t.recur!=='none';
+  return`<div class="kb-card">
+    <div class="kb-card-text">${esc(t.text)}${isRecur?`<span class="recur-badge">↻ ${t.recur}</span>`:''}</div>
+    ${hasDesc?`<div class="task-desc-text" id="${descId}">${esc(t.desc)}</div>`:''}
+    <div class="kb-card-meta">
+      <div class="kb-priority" style="background:${PRIORITY_COLOR[t.priority]||PRIORITY_COLOR[2]};"></div>
+      ${dueFmt?`<span class="kb-due${isOverdue?' overdue':''}">${dueFmt}</span>`:''}
+    </div>
+    <div class="kb-card-actions">
+      ${hasDesc?`<button class="kb-btn" onclick="toggleDesc('${descId}')" title="Toggle description">…</button>`:''}
+      ${canAdvance?`<button class="kb-btn advance" onclick="advanceTask('${agentId}','${t.id}')">→</button>`:''}
+      ${canRetreat?`<button class="kb-btn" onclick="retreatTask('${agentId}','${t.id}')">←</button>`:''}
+      <button class="kb-btn del" onclick="deleteTask('${agentId}','${t.id}')">×</button>
+    </div>
+  </div>`;
+}
+
+function renderAddForm(agentId, status){
+  return`<div class="kb-add-form">
+    <input class="kb-input" id="kf-text-${status}" placeholder="Task…"
+      onkeydown="if(event.key==='Enter')submitAddForm('${agentId}','${status}')">
+    <textarea class="desc-input" id="kf-desc-${status}" placeholder="Description (optional)…"></textarea>
+    <div class="kb-form-row">
+      <div class="priority-dots">
+        <div class="pdot p1${selPriority===1?' sel':''}" onclick="setPri(1)" title="Low"></div>
+        <div class="pdot p2${selPriority===2?' sel':''}" onclick="setPri(2)" title="Normal"></div>
+        <div class="pdot p3${selPriority===3?' sel':''}" onclick="setPri(3)" title="Urgent"></div>
+      </div>
+      <input class="due-input" id="kf-due-${status}" type="date" title="Due date">
+      <select class="recur-sel" id="kf-recur-${status}" title="Repeat">
+        <option value="none">Once</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+      <button class="kb-submit" onclick="submitAddForm('${agentId}','${status}')">Add</button>
+      <button class="kb-cancel-btn" onclick="cancelAddForm()">✕</button>
+    </div>
+  </div>`;
+}
+
+function renderNotes(a){
+  return`<textarea class="notes-area" id="notes-ta-${a.id}"
+    placeholder="Drop anything here — links, context, ideas…"
+    >${esc(a.notes)}</textarea>
+    <div class="notes-footer">
+      <span id="notes-saved-${a.id}">auto-saves as you type</span>
+      <span id="notes-count-${a.id}">${a.notes.length} chars</span>
+    </div>`;
+}
+
+function renderHistory(a){
+  if(!a.history.length) return`<div class="hist-empty">Nothing completed yet</div>`;
+  return`<div class="hist-scroll">${a.history.slice(0,30).map(h=>{
+    const d=new Date(h.at);
+    const ts=d.toLocaleDateString([],{month:'short',day:'numeric'})+' · '+
+              d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    return`<div class="hist-entry">
+      <div class="hist-text${h.done?' done-txt':''}">✓ ${esc(h.text)}</div>
+      <div class="hist-meta">${ts}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function attachPanelEvents(i, a){
+  const ta=document.getElementById(`notes-ta-${a.id}`);
+  if(ta){
+    ta.addEventListener('input',()=>{
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer=setTimeout(()=>{
+        saveNote(a.id, ta.value);
+        const lbl=document.getElementById(`notes-saved-${a.id}`);
+        if(lbl){lbl.textContent='saved';lbl.classList.add('flash');setTimeout(()=>lbl.classList.remove('flash'),1500);}
+      },800);
+      const c=document.getElementById(`notes-count-${a.id}`);
+      if(c) c.textContent=ta.value.length+' chars';
+    });
+  }
+  // Start typewriter for VN dialog
+  const vnEl=document.getElementById(`vn-text-${a.id}`);
+  if(vnEl){
+    const state=agentDialogState(a);
+    const lines=a.dialogs[state];
+    typeWriter(vnEl, lines[vnLineIdx % lines.length]);
+  }
+}
+
+// ── VN dialog helpers ─────────────────────────────────────────
+function agentDialogState(a){
+  if(!a.tasks.length) return 'empty';
+  if(a.tasks.some(t=>t.status==='blocked')) return 'blocked';
+  if(a.tasks.some(t=>t.status==='doing'))   return 'active';
+  return 'idle';
+}
+
+function cycleVNLine(agentIdx){
+  const a=AGENTS[agentIdx];
+  const state=agentDialogState(a);
+  const lines=a.dialogs[state];
+  vnLineIdx=(vnLineIdx+1)%lines.length;
+  const vnEl=document.getElementById(`vn-text-${a.id}`);
+  if(vnEl) typeWriter(vnEl, lines[vnLineIdx]);
+}
+
+function typeWriter(el, text, speed=20){
+  if(!el) return;
+  clearInterval(vnTypeTimer);
+  el.innerHTML='';
+  let i=0;
+  const cursor=document.createElement('span');
+  cursor.className='vn-cursor';
+  el.appendChild(cursor);
+  vnTypeTimer=setInterval(()=>{
+    if(i<text.length){
+      el.insertBefore(document.createTextNode(text[i]),cursor);
+      i++;
+    } else {
+      clearInterval(vnTypeTimer);
+    }
+  },speed);
+}
+
+// ── Add form helpers ──────────────────────────────────────────
+function openAddForm(agentId, status){
+  addFormState={agentId, status};
+  selPriority=2;
+  if(sel!==null) renderPanel(sel, activeTab);
+  else renderCC();
+}
+function cancelAddForm(){ addFormState=null; if(sel!==null) renderPanel(sel,activeTab); else renderCC(); }
+function setPri(p){
+  selPriority=p;
+  document.querySelectorAll('.pdot').forEach(d=>{
+    d.classList.toggle('sel',d.classList.contains('p'+p));
+  });
+}
+function submitAddForm(agentId, status){
+  const inp   = document.getElementById(`kf-text-${status}`);
+  const due   = document.getElementById(`kf-due-${status}`);
+  const desc  = document.getElementById(`kf-desc-${status}`);
+  const recur = document.getElementById(`kf-recur-${status}`);
+  if(inp) addTask(agentId, inp.value, status, selPriority, due?.value||null, desc?.value||'', recur?.value||'none');
+}
+
+// ── Command Center ────────────────────────────────────────────
+function renderCC(){
+  const allTasks=AGENTS.flatMap(a=>a.tasks.map(t=>({...t,agentId:a.id,agentName:a.name,agentCritter:a.critter,agentColor:a.color})));
+  const totalOpen=allTasks.filter(t=>t.status!=='done').length;
+  const totalDoing=allTasks.filter(t=>t.status==='doing').length;
+  const totalDone=allTasks.filter(t=>t.status==='done').length;
+
+  const cc=document.getElementById('cc-content');
+  cc.innerHTML=`
+    <div class="cc-header">
+      <div class="cc-title">COMMAND CENTER</div>
+      <div class="cc-stats">
+        <span class="cc-stat"><strong>${totalDoing}</strong> doing</span>
+        <span class="cc-stat"><strong>${totalOpen}</strong> open</span>
+        <span class="cc-stat"><strong>${totalDone}</strong> done</span>
+      </div>
+    </div>
+    <div class="cc-board">${STATUS_ORDER.map(s=>{
+      const tasks=allTasks.filter(t=>t.status===s);
+      return`<div class="cc-col">
+        <div class="cc-col-head">
+          <span style="color:${STATUS_COLOR[s]};">${STATUS_LABEL[s]}</span>
+          <span>${tasks.length||''}</span>
+        </div>
+        ${tasks.length?tasks.map(t=>{
+          const idx=STATUS_ORDER.indexOf(t.status);
+          const canAdvance=idx<STATUS_ORDER.length-1;
+          return`<div class="cc-card">
+            <div class="cc-card-agent" style="color:${t.agentColor};">${t.agentCritter} ${t.agentName}</div>
+            <div class="cc-card-text">${esc(t.text)}</div>
+            <div class="cc-card-meta">
+              <div class="kb-priority" style="background:${PRIORITY_COLOR[t.priority]||PRIORITY_COLOR[2]};"></div>
+              ${t.dueDate?`<span class="kb-due${new Date(t.dueDate)<new Date()&&s!=='done'?' overdue':''}">${fmtDate(t.dueDate)}</span>`:''}
+            </div>
+            <div class="cc-card-actions">
+              ${canAdvance?`<button class="cc-btn advance" onclick="advanceTask('${t.agentId}','${t.id}')">→</button>`:''}
+              <button class="cc-btn del" onclick="deleteTask('${t.agentId}','${t.id}')">×</button>
+            </div>
+          </div>`;
+        }).join(''):`<div class="cc-empty">empty</div>`}
+      </div>`;
+    }).join('')}</div>`;
+}
+
+// ── Helpers ──────────────────────────────────────────────────
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtDate(d){
+  if(!d)return'';
+  const dt=new Date(d+'T12:00:00');
+  return dt.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+
+// ── Search ───────────────────────────────────────────────────
+let searchQuery='';
+
+function handleSearch(q){
+  searchQuery=q.trim().toLowerCase();
+  renderSearchResults();
+}
+
+function openSearch(){
+  if(searchQuery) document.getElementById('search-results').classList.add('open');
+}
+
+// onblur fires before onclick — use mousedown on results + delay here so the click registers first
+function closeSearch(){
+  setTimeout(()=>document.getElementById('search-results').classList.remove('open'),150);
+}
+
+function renderSearchResults(){
+  const box=document.getElementById('search-results');
+  if(!searchQuery){box.classList.remove('open');return;}
+
+  const results=[];
+  AGENTS.forEach((a,i)=>{
+    a.tasks.forEach(t=>{
+      if(t.text.toLowerCase().includes(searchQuery)){
+        results.push({agentIdx:i,agent:a,type:'task',task:t});
+      }
+    });
+    if(a.notes&&a.notes.toLowerCase().includes(searchQuery)){
+      const pos=a.notes.toLowerCase().indexOf(searchQuery);
+      const start=Math.max(0,pos-25);
+      const snippet=(start>0?'…':'')+a.notes.slice(start,pos+60)+(pos+60<a.notes.length?'…':'');
+      results.push({agentIdx:i,agent:a,type:'note',snippet:snippet.trim()});
+    }
+  });
+
+  box.classList.add('open');
+  if(!results.length){
+    box.innerHTML=`<div class="sr-empty">No results for "${esc(searchQuery)}"</div>`;
+    return;
+  }
+
+  box.innerHTML=results.map(r=>{
+    if(r.type==='task'){
+      return`<div class="sr-item" onmousedown="goToResult(${r.agentIdx},'tasks')">
+        <div class="sr-agent">${r.agent.critter} ${r.agent.name}</div>
+        <div class="sr-text">${highlight(r.task.text,searchQuery)}</div>
+        <div class="sr-type">${STATUS_LABEL[r.task.status]}</div>
+      </div>`;
+    } else {
+      return`<div class="sr-item" onmousedown="goToResult(${r.agentIdx},'notes')">
+        <div class="sr-agent">${r.agent.critter} ${r.agent.name}</div>
+        <div class="sr-text">${highlight(r.snippet,searchQuery)}</div>
+        <div class="sr-type">Notes</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+function highlight(text,q){
+  const escaped=esc(text);
+  const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  return escaped.replace(re,'<mark style="background:#3A1A00;color:#FFB830;border-radius:2px;padding:0 1px;">$1</mark>');
+}
+
+function goToResult(agentIdx,tab){
+  document.getElementById('search-inp').value='';
+  searchQuery='';
+  document.getElementById('search-results').classList.remove('open');
+  showView('floor');
+  sel=agentIdx;
+  activeTab=tab;
+  addFormState=null;
+  rerender();
+  renderPanel(agentIdx,tab);
+  setTimeout(()=>{
+    document.getElementById('dw-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  },50);
+}
+
+// ── Description toggle ───────────────────────────────────────
+function toggleDesc(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.toggle('open');
+}
+
+// ── Clear done tasks ──────────────────────────────────────────
+function clearDone(agentId){
+  const a=AGENTS.find(x=>x.id===agentId);
+  a.tasks=a.tasks.filter(t=>t.status!=='done');
+  save(); rerender();
+}
+
+// ── Data export ───────────────────────────────────────────────
+function exportData(){
+  const data={
+    exported:new Date().toISOString(),
+    agents:{}
+  };
+  AGENTS.forEach(a=>{
+    data.agents[a.id]={
+      name:a.name, critter:a.critter,
+      tasks:a.tasks, notes:a.notes, history:a.history
+    };
+  });
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=`duskwell-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// ── Browser notifications ─────────────────────────────────────
+async function requestNotifications(){
+  if(!('Notification' in window)){
+    alert('Notifications are not supported in this browser.');return;
+  }
+  if(Notification.permission==='granted'){ checkOverdue(); return; }
+  const perm=await Notification.requestPermission();
+  if(perm==='granted') checkOverdue();
+}
+
+function checkOverdue(){
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const now=new Date();
+  const overdue=AGENTS.flatMap(a=>
+    a.tasks
+      .filter(t=>t.status!=='done'&&t.dueDate&&new Date(t.dueDate)<now)
+      .map(t=>({...t,agentName:a.name,critter:a.critter}))
+  );
+  if(!overdue.length) return;
+  const body=overdue.slice(0,4)
+    .map(t=>`${t.critter} ${t.agentName}: ${t.text}`).join('\n')
+    +(overdue.length>4?`\n+${overdue.length-4} more`:'');
+  try{
+    new Notification('Duskwell — Overdue tasks',{
+      body,
+      icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%230D0703" rx="5"/><text y="22" x="16" text-anchor="middle" font-size="18">🌙</text></svg>'
+    });
+  }catch(e){}
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(sel!==null){ closePanel(); return; }
+    if(searchQuery){
+      document.getElementById('search-inp').value='';
+      handleSearch('');
+    }
+  }
+});
+
+// ── Init ─────────────────────────────────────────────────────
+rerender();
+// Check overdue on load (2s delay so page settles) and every 30 min
+setTimeout(checkOverdue, 2000);
+setInterval(checkOverdue, 30*60*1000);
+</script>
+</body>
+</html>
