@@ -291,6 +291,8 @@ body{background:#0D0703;min-height:100vh;font-family:-apple-system,BlinkMacSyste
     <div class="hdr-actions">
       <button class="hdr-action" onclick="requestNotifications()" title="Enable overdue alerts">🔔</button>
       <button class="hdr-action" onclick="exportData()" title="Export all data as JSON">↓ Export</button>
+      <button class="hdr-action" onclick="importData()" title="Restore data from a backup JSON">↑ Import</button>
+      <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="handleImportFile(event)">
     </div>
     <div class="dw-meta">
       <div class="dw-active-ct" id="dw-ct">— active</div>
@@ -962,6 +964,48 @@ function exportData(){
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+// ── Data import / restore ─────────────────────────────────────
+function importData(){
+  const inp=document.getElementById('import-file');
+  if(inp) inp.click();
+}
+
+function handleImportFile(e){
+  const file=e.target.files&&e.target.files[0];
+  e.target.value='';            // reset so the same file can be re-picked later
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let data;
+    try{ data=JSON.parse(reader.result); }
+    catch(err){ alert("Couldn't read that file — it doesn't look like valid JSON."); return; }
+    if(!data || typeof data!=='object' || !data.agents || typeof data.agents!=='object'){
+      alert('That doesn\'t look like a Duskwell backup (no "agents" data found).'); return;
+    }
+    // How much matches the current desks?
+    let deskCt=0, taskCt=0;
+    Object.keys(data.agents).forEach(id=>{
+      if(AGENTS.some(a=>a.id===id)){ deskCt++; taskCt+=(data.agents[id].tasks||[]).length; }
+    });
+    if(!deskCt){ alert('No matching desks found in that backup.'); return; }
+    const stamp=data.exported ? new Date(data.exported).toLocaleString() : 'unknown date';
+    if(!confirm(`Restore backup from ${stamp}?\n\nThis REPLACES the tasks, notes and history on ${deskCt} desk(s) (${taskCt} task(s)) with the backup's contents. This can't be undone — export a fresh copy first if unsure.`)) return;
+    AGENTS.forEach(a=>{
+      const d=data.agents[a.id];
+      if(!d) return;
+      a.tasks   = Array.isArray(d.tasks)   ? d.tasks   : [];
+      a.notes   = typeof d.notes==='string'? d.notes   : '';
+      a.history = Array.isArray(d.history) ? d.history : [];
+    });
+    save();
+    if(typeof closePanel==='function') closePanel();
+    rerender();
+    alert('Backup restored ✓');
+  };
+  reader.onerror=()=>alert("Couldn't read that file.");
+  reader.readAsText(file);
 }
 
 // ── Browser notifications ─────────────────────────────────────
